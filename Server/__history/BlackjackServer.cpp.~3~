@@ -1,0 +1,83 @@
+#include <vcl.h>
+#pragma hdrstop
+
+
+#include "BlackjackServer.h"
+// Adaugam librariile necesare pentru timp si text
+#include <ctime>
+#include <cstdlib>
+
+//---------------------------------------------------------------------------
+#pragma package(smart_init)
+#pragma resource "*.dfm"
+TForm1 *Form1;
+
+//---------------------------------------------------------------------------
+__fastcall TForm1::TForm1(TComponent* Owner)
+    : TForm(Owner)
+{
+    srand(time(0));
+}
+
+void __fastcall TForm1::BtnStartClick(TObject *Sender)
+{
+    if (!ServerTCP->Active) {
+        // Daca e oprit, il pornim
+        ServerTCP->Active = true;
+
+        BtnStart->Caption = "OPRESTE SERVER";
+        LblStatus->Caption = "Server PORNIT (Port 6000)";
+        LblStatus->Font->Color = clGreen;
+        MemoLog->Lines->Add("--- Serverul a pornit ---");
+    }
+    else {
+        // Daca e pornit, il oprim
+        ServerTCP->Active = false;
+
+        BtnStart->Caption = "PORNESTE SERVER";
+        LblStatus->Caption = "Server OPRIT";
+        LblStatus->Font->Color = clRed;
+        MemoLog->Lines->Add("--- Serverul s-a oprit ---");
+    }
+}
+
+//---------------------------------------------------------------------------
+// 2. CREIERUL SERVERULUI (Aici raspundem la comenzi)
+//---------------------------------------------------------------------------
+void __fastcall TForm1::ServerTCPExecute(TIdContext *AContext)
+{
+    // A. Citim ce zice clientul (Jocul)
+    // ReadLn asteapta pana primeste un text care se termina cu Enter
+    String comanda = AContext->Connection->IOHandler->ReadLn();
+
+    // Afisam in Memo ce am primit (Folosim Thread::Queue pentru siguranta vizuala)
+    TThread::Queue(NULL, [this, comanda](){
+        MemoLog->Lines->Add("Client conectat. Comanda: " + comanda);
+    });
+
+    // B. Prelucram comanda
+    if (comanda == "HIT") {
+        // Clientul vrea o carte. Serverul decide care!
+
+        // 1. Generam Rank (2..14) -> 2..10, J, Q, K, A
+        int rank = (rand() % 13) + 2;
+
+        // 2. Generam Suita (0..3) -> Inima, Romb, Trefla, Pica
+        int suit = rand() % 4;
+
+        // 3. Construim mesajul de raspuns: "RANK SUIT" (ex: "13 2")
+        String raspuns = IntToStr(rank) + " " + IntToStr(suit);
+
+        // 4. Trimitem inapoi la Client
+        AContext->Connection->IOHandler->WriteLn(raspuns);
+
+        // Logam ce am trimis
+        TThread::Queue(NULL, [this, raspuns](){
+            MemoLog->Lines->Add(" -> Am trimis cartea codificata: " + raspuns);
+        });
+    }
+    else {
+        // Daca primim altceva (de exemplu un test)
+        AContext->Connection->IOHandler->WriteLn("COMANDA_NECUNOSCUTA");
+    }
+}

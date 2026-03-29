@@ -1,0 +1,65 @@
+﻿// ---------------------------------------------------------------------------
+#ifndef MainGameH
+#define MainGameH
+// ---------------------------------------------------------------------------
+#include <System.Classes.hpp>
+#include <Vcl.Controls.hpp>
+#include <Vcl.StdCtrls.hpp>
+#include <Vcl.Forms.hpp>
+#include <Vcl.ExtCtrls.hpp>
+#include <Vcl.Imaging.pngimage.hpp>
+#include <IdBaseComponent.hpp>
+#include <IdComponent.hpp>
+#include <IdTCPClient.hpp>
+#include <IdTCPConnection.hpp>
+// ---------------------------------------------------------------------------
+class TMainGameForm : public TForm
+{
+__published:	// Componente gestionate de IDE (Verifica numele pe forma!)
+	TImage *imgTableBackground;
+
+	// Cartile Dealerului (SUS)
+	TImage *imgD1; TImage *imgD2; TImage *imgD3; TImage *imgD4; TImage *imgD5;
+
+	// Cartile Jucatorului (JOS)
+	TImage *imgP1; TImage *imgP2; TImage *imgP3; TImage *imgP4; TImage *imgP5;
+
+	// Butoane (imagini)
+	TImage *imgBtnHit;
+	TImage *imgBtnStand;
+	TImage *imgBtnNewGame;
+
+	// Retea
+	TIdTCPClient *IdTCPClient1;
+	TTimer *tmrNetwork;
+	TButton *btnConnect;
+
+	// Scoruri (Labels)
+	TLabel *lblScorePlayer;
+	TLabel *lblDealerScore; // Optional
+
+	// Evenimente (Legaturile create prin dublu-click)
+	void __fastcall btnConnectClick(TObject *Sender);
+	void __fastcall imgBtnNewGameClick(TObject *Sender);
+	void __fastcall imgBtnHitClick(TObject *Sender);
+	void __fastcall imgBtnStandClick(TObject *Sender);
+	void __fastcall tmrNetworkTimer(TObject *Sender);
+
+private:	// Variabilele tale private
+	int myCardIndex;
+	int oppCardIndex;
+	int playerScore;
+	int opponentScore;
+
+	// Functii ajutatoare
+	void __fastcall PunePozaPeMasa(String numeCarte, bool eAMea);
+	int __fastcall GetCardValue(String cardName);
+
+public:		// User declarations
+	__fastcall TMainGameForm(TComponent* Owner);
+	__fastcall ~TMainGameForm(); // <--- AICI ERA GRESEALA TA (Acum e corect, cu ;)
+};
+// ---------------------------------------------------------------------------
+extern PACKAGE TMainGameForm *MainGameForm;
+// ---------------------------------------------------------------------------
+#endif

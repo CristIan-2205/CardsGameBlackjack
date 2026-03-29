@@ -1,0 +1,33 @@
+#ifndef GameCardsH
+#define GameCardsH
+#include <vector>
+#include <vcl.h>
+#include <cstdlib>
+#include <ctime>
+
+using namespace std;
+
+enum Suit { HEARTS, DIAMONDS, CLUBS, SPADES };
+enum Rank { TWO = 2, THREE, FOUR, FIVE, SIX, SEVEN, EIGHT, NINE, TEN, JACK, QUEEN, KING, ACE };
+
+class Card {
+private:
+    Rank rank;
+    Suit suit;
+public:
+    Card(Rank r, Suit s);
+    int GetValue() const;
+    int GetRankInt() const { return (int)rank; }
+    int GetSuitInt() const { return (int)suit; }
+};
+
+class Deck {
+private:
+    vector<Card> cards;
+public:
+    Deck();
+    void Reset();
+    void Shuffle();
+    Card Draw();
+};
+#endif

@@ -1,0 +1,58 @@
+﻿#ifndef MainGameH
+#define MainGameH
+#include <Classes.hpp>
+#include <Controls.hpp>
+#include <StdCtrls.hpp>
+#include <Forms.hpp>
+#include <ExtCtrls.hpp>
+#include <jpeg.hpp>
+#include <pngimage.hpp>
+#include "GameCards.h"
+#include "GamePlayers.h"
+#include <IdBaseComponent.hpp>
+#include <IdComponent.hpp>
+#include <IdTCPClient.hpp>
+#include <IdTCPConnection.hpp>
+
+class TMainGameForm : public TForm
+{
+__published:
+
+	TImage *imgD1; TImage *imgD2; TImage *imgD3; TImage *imgD4; TImage *imgD5;
+    TImage *imgP1; TImage *imgP2; TImage *imgP3; TImage *imgP4; TImage *imgP5;
+    TLabel *lblDealerScore; TLabel *lblDealerName;
+    TLabel *lblPlayerScore; TLabel *lblPlayerName;
+	TImage *imgTableBackground;
+    TImage *imgBtnHit;
+    TImage *imgBtnStand;
+	TImage *imgScoreBgDealer;
+	TImage *imgScoreBgPlayer;
+	TImage *imgBtnNewGame;
+	TIdTCPClient *IdTCPClient1;
+	TButton *btnConnect;
+
+    void __fastcall imgBtnNewGameClick(TObject *Sender);
+    void __fastcall imgBtnHitClick(TObject *Sender);
+    void __fastcall imgBtnStandClick(TObject *Sender);
+
+	void __fastcall btnConnectClick(TObject *Sender);
+
+
+private:
+    Deck *gameDeck;
+    HumanPlayer *human;
+    DealerAI *dealer;
+	String BasePath;
+    bool roundInProgress;
+
+    void UpdateUI();
+    void EndRound(String mesaj);
+    void StartNewRound();
+    String GetCardFilename(Card c);
+
+public:
+    __fastcall TMainGameForm(TComponent* Owner);
+    __fastcall ~TMainGameForm();
+};
+extern PACKAGE TMainGameForm *MainGameForm;
+#endif

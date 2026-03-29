@@ -1,0 +1,148 @@
+﻿#include <vcl.h>
+#pragma hdrstop
+
+#include "MainGame.h"
+// ---------------------------------------------------------------------------
+#pragma package(smart_init)
+#pragma resource "*.dfm"
+
+TMainGameForm *MainGameForm;
+String BasePath = "..\\..\\Assets\\";
+
+// --- CONSTRUCTOR ---
+__fastcall TMainGameForm::TMainGameForm(TComponent* Owner)
+	: TForm(Owner)
+{
+	myCardIndex = 1;
+	oppCardIndex = 1;
+	playerScore = 0;
+	opponentScore = 0;
+}
+
+// --- DESTRUCTOR (Obligatoriu pentru a scapa de erorile de linker) ---
+__fastcall TMainGameForm::~TMainGameForm()
+{
+	// Gol, dar necesar
+}
+
+// --- BUTONUL CONNECT ---
+void __fastcall TMainGameForm::btnConnectClick(TObject *Sender)
+{
+	try {
+		if (IdTCPClient1->Connected()) IdTCPClient1->Disconnect();
+
+		IdTCPClient1->ConnectTimeout = 2000;
+		IdTCPClient1->ReadTimeout = 2000;
+		IdTCPClient1->Connect();
+
+		tmrNetwork->Enabled = true;
+		IdTCPClient1->IOHandler->WriteLn("HELLO");
+		ShowMessage("Conectat! Da click pe NEW GAME.");
+	}
+	catch (...) {
+		ShowMessage("Nu ma pot conecta la server.");
+	}
+}
+
+// --- BUTONUL NEW GAME ---
+void __fastcall TMainGameForm::imgBtnNewGameClick(TObject *Sender)
+{
+	// 1. Resetare Grafica
+	if(imgP1) imgP1->Visible=false; if(imgP2) imgP2->Visible=false; if(imgP3) imgP3->Visible=false;
+	if(imgP4) imgP4->Visible=false; if(imgP5) imgP5->Visible=false;
+
+	if(imgD1) imgD1->Visible=false; if(imgD2) imgD2->Visible=false; if(imgD3) imgD3->Visible=false;
+	if(imgD4) imgD4->Visible=false; if(imgD5) imgD5->Visible=false;
+
+	// 2. Resetare Logica
+	myCardIndex = 1;
+	oppCardIndex = 1;
+	playerScore = 0;
+	opponentScore = 0;
+
+	if(lblScorePlayer) lblScorePlayer->Caption = "0";
+
+	// 3. Comanda Server
+	if (IdTCPClient1->Connected()) {
+		IdTCPClient1->IOHandler->WriteLn("START_GAME");
+	} else {
+		ShowMessage("Conecteaza-te intai!");
+	}
+}
+
+// --- BUTONUL HIT ---
+void __fastcall TMainGameForm::imgBtnHitClick(TObject *Sender)
+{
+	if (IdTCPClient1->Connected()) {
+		IdTCPClient1->IOHandler->WriteLn("HIT");
+	}
+}
+
+// --- BUTONUL STAND ---
+void __fastcall TMainGameForm::imgBtnStandClick(TObject *Sender)
+{
+	if (IdTCPClient1->Connected()) {
+		IdTCPClient1->IOHandler->WriteLn("STAND");
+	}
+}
+
+// --- TIMER RETEA (Inima Jocului) ---
+void __fastcall TMainGameForm::tmrNetworkTimer(TObject *Sender)
+{
+	if (!IdTCPClient1->Connected()) return;
+	if (IdTCPClient1->IOHandler->InputBufferIsEmpty()) return;
+
+	String msg = IdTCPClient1->IOHandler->ReadLn();
+
+	// CAZUL 1: Cartea Mea
+	if (msg.Pos("YOU:") == 1) {
+		String cardName = msg.SubString(5, msg.Length());
+		PunePozaPeMasa(cardName, true);
+
+		playerScore += GetCardValue(cardName);
+		if(lblScorePlayer) lblScorePlayer->Caption = IntToStr(playerScore);
+
+		if (playerScore > 21) ShowMessage("BUST! Ai pierdut.");
+	}
+	// CAZUL 2: Cartea Adversarului
+	else if (msg.Pos("OPP:") == 1) {
+		String cardName = msg.SubString(5, msg.Length());
+		PunePozaPeMasa(cardName, false);
+	}
+}
+
+// --- FUNCTIA GRAFICA ---
+void __fastcall TMainGameForm::PunePozaPeMasa(String numeCarte, bool eAMea)
+{
+	String cale = BasePath + numeCarte + ".png";
+	TImage *img = nullptr;
+
+	if (eAMea) {
+		if (myCardIndex == 1) img = imgP1;
+		else if (myCardIndex == 2) img = imgP2;
+		else if (myCardIndex == 3) img = imgP3;
+		else if (myCardIndex == 4) img = imgP4;
+		else if (myCardIndex == 5) img = imgP5;
+		myCardIndex++;
+	} else {
+		if (oppCardIndex == 1) img = imgD1;
+		else if (oppCardIndex == 2) img = imgD2;
+		else if (oppCardIndex == 3) img = imgD3;
+		else if (oppCardIndex == 4) img = imgD4;
+		else if (oppCardIndex == 5) img = imgD5;
+		oppCardIndex++;
+	}
+
+	if (img) {
+		img->Visible = true;
+		try { img->Picture->LoadFromFile(cale); } catch(...) {}
+	}
+}
+
+// --- FUNCTIA MATEMATICA ---
+int __fastcall TMainGameForm::GetCardValue(String cardName)
+{
+	if (cardName.Pos("ace") == 1) return 11;
+	if (cardName.Pos("king")==1 || cardName.Pos("queen")==1 || cardName.Pos("jack")==1 || cardName.Pos("10")==1) return 10;
+	return cardName.SubString(1, 1).ToInt();
+}

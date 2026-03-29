@@ -1,0 +1,191 @@
+﻿#include <vcl.h>
+#pragma hdrstop
+#include "MainGame.h"
+
+#pragma package(smart_init)
+#pragma resource "*.dfm"
+
+TMainGameForm *MainGameForm;
+
+// --- 1. CONFIGURARE INITIALA ---
+__fastcall TMainGameForm::TMainGameForm(TComponent* Owner)
+    : TForm(Owner)
+{
+    gameDeck = new Deck();
+    human = new HumanPlayer();
+    dealer = new DealerAI();
+
+    // Setam calea: Langa .exe cautam folderul Assets
+    BasePath = ExtractFilePath(Application->ExeName) + "Assets\\";
+    roundInProgress = false;
+
+    // Incarcam imaginile de baza (Masa, Butoane)
+    if (FileExists(BasePath + "table_bg.png"))
+        imgTableBackground->Picture->LoadFromFile(BasePath + "table_bg.png");
+
+    if (FileExists(BasePath + "btn_hit.png"))
+        imgBtnHit->Picture->LoadFromFile(BasePath + "btn_hit.png");
+
+    if (FileExists(BasePath + "btn_stand.png"))
+        imgBtnStand->Picture->LoadFromFile(BasePath + "btn_stand.png");
+
+    if (FileExists(BasePath + "score_bg.png")) {
+        imgScoreBgDealer->Picture->LoadFromFile(BasePath + "score_bg.png");
+        imgScoreBgPlayer->Picture->LoadFromFile(BasePath + "score_bg.png");
+    }
+
+    StartNewRound();
+}
+
+__fastcall TMainGameForm::~TMainGameForm()
+{
+    delete gameDeck; delete human; delete dealer;
+}
+
+// --- 2. LOGICA NUMELOR DE FISIERE ---
+String TMainGameForm::GetCardFilename(Card c)
+{
+    // Arrays ajutatoare pt numele fisierelor (ex: "ace", "spades")
+    String ranks[] = {"?", "?", "2", "3", "4", "5", "6", "7", "8", "9", "10", "jack", "queen", "king", "ace"};
+    String suits[] = {"hearts", "diamonds", "clubs", "spades"};
+
+    int r = c.GetRankInt();
+    int s = c.GetSuitInt();
+
+    if (r < 2 || r > 14) return "error.png";
+    // Construim: "king_of_hearts.png"
+    return ranks[r] + "_of_" + suits[s] + ".png";
+}
+
+// --- 3. DESENAREA GRAFICII (CEA MAI IMPORTANTA PARTE) ---
+void TMainGameForm::UpdateUI()
+{
+     TImage* pImages[] = {imgP1, imgP2, imgP3, imgP4, imgP5};
+    TImage* dImages[] = {imgD1, imgD2, imgD3, imgD4, imgD5};
+
+    // A. Jucator (Isi vede toate cartile)
+    const vector<Card>& hHand = human->GetHand();
+    for (int i = 0; i < 5; i++) {
+        if (i < hHand.size()) {
+            pImages[i]->Visible = true;
+            String fname = BasePath + GetCardFilename(hHand[i]);
+            if (FileExists(fname)) pImages[i]->Picture->LoadFromFile(fname);
+            pImages[i]->BringToFront();
+        } else {
+            pImages[i]->Visible = false;
+        }
+    }
+    lblPlayerScore->Caption = IntToStr(human->GetScore());
+
+    // B. Dealer (Are o carte ascunsa cat timp jucam)
+    const vector<Card>& dHand = dealer->GetHand();
+    for (int i = 0; i < 5; i++) {
+        if (i < dHand.size()) {
+            dImages[i]->Visible = true;
+            String fname;
+
+            // Daca runda e activa si e prima carte -> Spatele Cartii
+            if (i == 0 && roundInProgress) {
+                fname = BasePath + "card_back.png";
+            } else {
+                fname = BasePath + GetCardFilename(dHand[i]);
+            }
+
+            if (FileExists(fname)) dImages[i]->Picture->LoadFromFile(fname);
+            dImages[i]->BringToFront();
+        } else {
+            dImages[i]->Visible = false;
+        }
+    }
+
+    // C. Scorul Dealerului (Ascuns partial)
+    if (roundInProgress) {
+        lblDealerScore->Caption = "?";
+    } else {
+        lblDealerScore->Caption = IntToStr(dealer->GetScore());
+    }
+
+    // D. Activare Butoane
+    imgBtnHit->Enabled = roundInProgress;
+    imgBtnStand->Enabled = roundInProgress;
+
+    // AICI ERA PROBLEMA (Am pus imgBtnNewGame in loc de btnNewGame)
+    imgBtnNewGame->Visible = !roundInProgress;
+}
+
+// --- 4. START JOC ---
+void TMainGameForm::StartNewRound()
+{
+    gameDeck->Reset();
+    human->ClearHand();
+    dealer->ClearHand();
+
+    // Ascundem tot de pe masa
+    TImage* imgs[] = {imgP1, imgP2, imgP3, imgP4, imgP5, imgD1, imgD2, imgD3, imgD4, imgD5};
+    for(int i=0; i<10; i++) { imgs[i]->Visible = false; imgs[i]->Picture = NULL; }
+
+    // Impartim 2 carti fiecare
+    human->ReceiveCard(gameDeck->Draw());
+    dealer->ReceiveCard(gameDeck->Draw());
+    human->ReceiveCard(gameDeck->Draw());
+    dealer->ReceiveCard(gameDeck->Draw());
+
+    roundInProgress = true;
+    UpdateUI();
+}
+
+// --- 5. BUTONUL HIT ---
+void __fastcall TMainGameForm::imgBtnHitClick(TObject *Sender)
+{
+	if (!roundInProgress) return;
+
+    human->ReceiveCard(gameDeck->Draw());
+    UpdateUI();
+
+    if (human->GetScore() > 21) {
+        EndRound("BUST! Ai depasit 21. Dealerul castiga.");
+    }
+}
+
+// --- 6. BUTONUL STAND ---
+void __fastcall TMainGameForm::imgBtnStandClick(TObject *Sender)
+{
+    if (!roundInProgress) return;
+
+    // 1. Oprim runda -> Dealerul isi arata cartea ascunsa
+    roundInProgress = false;
+    UpdateUI();
+    Application->ProcessMessages(); // Fortam desenarea
+    Sleep(600); // Suspans
+
+    // 2. Dealerul trage daca are sub 17
+    while (dealer->WantsHit()) {
+        dealer->ReceiveCard(gameDeck->Draw());
+        UpdateUI();
+        Application->ProcessMessages();
+        Sleep(800); // Animatie lenta
+    }
+
+    // 3. Vedem cine a castigat
+    int pScore = human->GetScore();
+    int dScore = dealer->GetScore();
+
+    if (dScore > 21) EndRound("Dealer BUST! Ai Castigat!");
+    else if (pScore > dScore) EndRound("AI CASTIGAT!");
+    else if (pScore == dScore) EndRound("EGALITATE!");
+    else EndRound("Dealerul a Castigat!");
+}
+
+// --- 7. FINAL RUNDA ---
+void TMainGameForm::EndRound(String mesaj)
+{
+    roundInProgress = false;
+    UpdateUI();
+    ShowMessage(mesaj);
+}
+
+// --- 8. BUTON JOC NOU ---
+void __fastcall TMainGameForm::imgBtnNewGameClick(TObject *Sender)
+{
+    StartNewRound();
+}

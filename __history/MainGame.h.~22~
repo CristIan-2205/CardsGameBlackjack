@@ -1,0 +1,59 @@
+﻿#ifndef MainGameH
+#define MainGameH
+// ---------------------------------------------------------------------------
+// 1. INCLUDEM PRIMA DATĂ VCL (Grafica)
+#include <System.Classes.hpp>
+#include <Vcl.Controls.hpp>
+#include <Vcl.StdCtrls.hpp>
+#include <Vcl.Forms.hpp>
+#include <Vcl.ExtCtrls.hpp>
+#include <Vcl.Imaging.pngimage.hpp>
+
+// 2. INCLUDEM APOI INDY (Reteaua)
+#include <IdBaseComponent.hpp>
+#include <IdComponent.hpp>
+#include <IdTCPClient.hpp>
+#include <IdTCPConnection.hpp>
+// ---------------------------------------------------------------------------
+class TMainGameForm : public TForm
+{
+__published:	// Componente IDE
+	TImage *imgTableBackground;
+
+	// Carti Dealer
+	TImage *imgD1; TImage *imgD2; TImage *imgD3; TImage *imgD4; TImage *imgD5;
+
+	// Carti Jucator
+	TImage *imgP1; TImage *imgP2; TImage *imgP3; TImage *imgP4; TImage *imgP5;
+
+	// Butoane
+	TImage *imgBtnHit;
+	TImage *imgBtnStand;
+	TImage *imgBtnNewGame;
+	TLabel *lblScorePlayer;
+	TLabel *lblDealerScore;
+
+	// Evenimente
+	void __fastcall btnConnectClick(TObject *Sender);
+	void __fastcall imgBtnNewGameClick(TObject *Sender);
+	void __fastcall imgBtnHitClick(TObject *Sender);
+	void __fastcall imgBtnStandClick(TObject *Sender);
+	void __fastcall tmrNetworkTimer(TObject *Sender);
+
+private:	// Variabile private
+	int myCardIndex;
+	int oppCardIndex;
+	int playerScore;
+	int opponentScore;
+
+	void __fastcall PunePozaPeMasa(String numeCarte, bool eAMea);
+	int __fastcall GetCardValue(String cardName);
+
+public:		// Constructor si Destructor
+	__fastcall TMainGameForm(TComponent* Owner);
+	__fastcall ~TMainGameForm();
+};
+// ---------------------------------------------------------------------------
+extern PACKAGE TMainGameForm *MainGameForm;
+// ---------------------------------------------------------------------------
+#endif

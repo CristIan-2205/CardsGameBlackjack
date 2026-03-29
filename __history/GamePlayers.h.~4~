@@ -1,0 +1,33 @@
+	#ifndef GamePlayersH
+#define GamePlayersH
+#include "GameCards.h"
+
+class Participant {
+protected:
+    vector<Card> hand;
+    String name;
+public:
+    Participant(String n);
+    virtual ~Participant() {}
+
+    void ReceiveCard(Card c);
+    void ClearHand();
+    int GetScore() const;
+    String ShowHand() const;
+
+    // Polimorfism
+    virtual bool WantsHit() = 0;
+};
+
+class HumanPlayer : public Participant {
+public:
+    HumanPlayer();
+    bool WantsHit() override;
+};
+
+class DealerAI : public Participant {
+public:
+    DealerAI();
+    bool WantsHit() override;
+};
+#endif

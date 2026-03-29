@@ -1,0 +1,62 @@
+//---------------------------------------------------------------------------                                                                          #pragma hdrstop
+#include "GameCards.h"
+#pragma package(smart_init)
+
+// --- IMPLEMENTARE CARD ---
+Card::Card(Rank r, Suit s) : rank(r), suit(s) {}
+
+int Card::GetValue() const {
+    if (rank >= JACK && rank <= KING) return 10;
+    if (rank == ACE) return 11; // Asul e 11 standard
+    return (int)rank;
+}
+
+String Card::ToString() const {
+	String rStr="";
+	String sStr="";
+    // Conversie Rank -> String
+    if (rank == JACK) rStr="J";
+    else if (rank == QUEEN) rStr="Q";
+    else if (rank == KING) rStr="K";
+    else if (rank == ACE) rStr="A";
+    else rStr = IntToStr((int)rank);
+
+    // Conversie Suit -> String
+    if (suit == HEARTS) sStr="Inima Rosie";
+    else if (suit == DIAMONDS) sStr="Romb";
+    else if (suit == CLUBS) sStr="Trefla";
+    else sStr="Inima Neagra";
+
+    return rStr + " " + sStr;
+}
+
+// --- IMPLEMENTARE DECK ---
+Deck::Deck() { Reset(); }
+
+void Deck::Reset() {
+    cards.clear(); // Elibereaza memoria ocupata de vector
+    for (int s = 0; s <= 3; ++s)
+        for (int r = 2; r <= 14; ++r)
+            cards.push_back(Card((Rank)r, (Suit)s));
+    Shuffle();
+}
+
+void Deck::Shuffle() {
+    // Folosim un generator de numere aleatoare modern (Mersenne Twister)
+    random_device rd;
+    mt19937 g(rd());
+    shuffle(cards.begin(), cards.end(), g);
+}
+
+Card Deck::Draw() {
+    if (cards.empty()) Reset();
+    Card c = cards.back(); // Copiem obiectul
+    cards.pop_back();      // Stergem din vector
+    return c;
+}
+
+#pragma hdrstop
+
+#include "GameCards.h"
+//---------------------------------------------------------------------------
+#pragma package(smart_init)

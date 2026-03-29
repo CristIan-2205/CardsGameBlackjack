@@ -1,0 +1,48 @@
+//---------------------------------------------------------------------------
+
+#pragma hdrstop
+
+#include "GamePlayers.h"
+//---------------------------------------------------------------------------
+#pragma package(smart_init)
+  Participant::Participant(String n) : name(n) {}
+
+void Participant::ReceiveCard(Card c) { hand.push_back(c); }
+void Participant::ClearHand() { hand.clear(); }
+
+int Participant::GetScore() const {
+    int score = 0;
+    int aceCount = 0;
+    // Iteram prin vector fara std::, direct cu range-based for
+    for (const auto& c : hand) {
+        score += c.GetValue();
+        if (c.GetValue() == 11) aceCount++;
+    }
+    // Algoritmul: Daca depasim 21, transformam Asii din 11 in 1
+    while (score > 21 && aceCount > 0) {
+        score -= 10;
+        aceCount--;
+    }
+    return score;
+}
+
+String Participant::ShowHand() const {
+    String str = "";
+    for (const auto& c : hand) str += "[" + c.ToString() + "] ";
+    return str;
+}
+
+// --- HumanPlayer ---
+HumanPlayer::HumanPlayer() : Participant("Student") {}
+
+bool HumanPlayer::WantsHit() {
+    return false; // Nu face nimic automat
+}
+
+// --- DealerAI ---
+DealerAI::DealerAI() : Participant("Dealer") {}
+
+bool DealerAI::WantsHit() {
+    // Logica "creierului" dealerului: Trage pana la 17
+    return GetScore() < 17;
+}

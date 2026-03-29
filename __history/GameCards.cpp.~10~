@@ -1,0 +1,38 @@
+#pragma hdrstop
+#include "GameCards.h"
+#pragma package(smart_init)
+
+Card::Card(Rank r, Suit s) : rank(r), suit(s) {}
+
+int Card::GetValue() const {
+    if (rank >= JACK && rank <= KING) return 10;
+    if (rank == ACE) return 11;
+    return (int)rank;
+}
+
+Deck::Deck() { Reset(); }
+
+void Deck::Reset() {
+    cards.clear();
+    for (int s = 0; s <= 3; ++s) {
+        for (int r = 2; r <= 14; ++r) {
+			cards.push_back(Card((Rank)r, (Suit)s));
+        }
+    }
+    Shuffle();
+}
+
+void Deck::Shuffle() {
+    srand(time(0));
+    for (int i = 0; i < cards.size(); i++) {
+        int r = rand() % cards.size();
+        swap(cards[i], cards[r]);
+    }
+}
+
+Card Deck::Draw() {
+    if (cards.empty()) Reset();
+    Card c = cards.back();
+    cards.pop_back();
+    return c;
+}

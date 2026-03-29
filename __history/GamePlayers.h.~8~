@@ -1,0 +1,30 @@
+#ifndef GamePlayersH
+#define GamePlayersH
+#include "GameCards.h"
+
+class Participant {
+protected:
+    vector<Card> hand;
+public:
+    Participant() {}
+    virtual ~Participant() {}
+
+    void ReceiveCard(Card c);
+    void ClearHand();
+    int GetScore() const;
+
+	const vector<Card>& GetHand() const { return hand; }
+
+	virtual bool WantsHit() = 0;
+};
+
+class HumanPlayer : public Participant {
+public:
+    bool WantsHit() override { return false; }
+};
+
+class DealerAI : public Participant {
+public:
+    bool WantsHit() override { return GetScore() < 17; }
+};
+#endif

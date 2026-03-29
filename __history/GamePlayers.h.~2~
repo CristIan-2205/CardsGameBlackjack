@@ -1,0 +1,41 @@
+//---------------------------------------------------------------------------
+
+#ifndef GamePlayersH
+#define GamePlayersH
+//---------------------------------------------------------------------------
+ #include "GameCards.h" // Includem modulul anterior
+
+// --- CLASA DE BAZA (MOSTENIRE) ---
+class Participant {
+protected:
+    vector<Card> hand; // "protected" permite claselor copil sa acceseze mana
+    String name;
+
+public:
+    Participant(String n);
+    virtual ~Participant() {} // Destructor Virtual (critic pentru memoria dinamica)
+
+    void ReceiveCard(Card c);
+    void ClearHand();
+    int GetScore() const;
+    String ShowHand() const;
+
+    // METODA VIRTUALA PURA -> POLIMORFISM
+    // Declaram regula, dar nu si implementarea.
+    virtual bool WantsHit() = 0;
+};
+
+// --- CLASA DERIVATA: OM ---
+class HumanPlayer : public Participant {
+public:
+    HumanPlayer();
+    bool WantsHit() override; // Omul decide prin butoane
+};
+
+// --- CLASA DERIVATA: COMPUTER (AI) ---
+class DealerAI : public Participant {
+public:
+    DealerAI();
+    bool WantsHit() override; // AI-ul decide prin algoritm
+};
+#endif

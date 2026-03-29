@@ -1,0 +1,154 @@
+﻿// ---------------------------------------------------------------------------
+#include <vcl.h>
+#pragma hdrstop
+
+#include "MainGame.h"
+// ---------------------------------------------------------------------------
+#pragma package(smart_init)
+#pragma resource "*.dfm"
+
+TMainGameForm *MainGameForm;
+
+// Calea catre imagini (Folderul Assets). Ajusteaza daca e nevoie.
+String BasePath = "..\\..\\Assets\\";
+
+// --- 1. CONSTRUCTOR ---
+__fastcall TMainGameForm::TMainGameForm(TComponent* Owner)
+	: TForm(Owner)
+{
+	// Initializari
+	myCardIndex = 1;
+	oppCardIndex = 1;
+	playerScore = 0;
+	opponentScore = 0;
+}
+
+// --- 2. DESTRUCTOR (Aici era eroarea "undefined symbol") ---
+__fastcall TMainGameForm::~TMainGameForm()
+{
+	// Lasam gol, dar functia trebuie sa existe!
+}
+
+// --- 3. CONECTARE ---
+void __fastcall TMainGameForm::btnConnectClick(TObject *Sender)
+{
+	try {
+		if (IdTCPClient1->Connected()) IdTCPClient1->Disconnect();
+
+		IdTCPClient1->ConnectTimeout = 2000;
+		IdTCPClient1->ReadTimeout = 2000;
+		IdTCPClient1->Connect();
+
+		tmrNetwork->Enabled = true; // Pornim ascultarea
+		IdTCPClient1->IOHandler->WriteLn("HELLO");
+
+		ShowMessage("Conectat! Apasa NEW GAME.");
+	}
+	catch (...) {
+		ShowMessage("Eroare conectare server.");
+	}
+}
+
+// --- 4. START JOC ---
+void __fastcall TMainGameForm::imgBtnNewGameClick(TObject *Sender)
+{
+	// Ascundem cartile vechi
+	if(imgP1) imgP1->Visible = false; if(imgP2) imgP2->Visible = false;
+	if(imgP3) imgP3->Visible = false; if(imgP4) imgP4->Visible = false; if(imgP5) imgP5->Visible = false;
+
+	if(imgD1) imgD1->Visible = false; if(imgD2) imgD2->Visible = false;
+	if(imgD3) imgD3->Visible = false; if(imgD4) imgD4->Visible = false; if(imgD5) imgD5->Visible = false;
+
+	// Resetam variabile
+	myCardIndex = 1;
+	oppCardIndex = 1;
+	playerScore = 0;
+	opponentScore = 0;
+
+	if(lblScorePlayer) lblScorePlayer->Caption = "0";
+
+	// Trimitem comanda la server
+	if (IdTCPClient1->Connected()) {
+		IdTCPClient1->IOHandler->WriteLn("START_GAME");
+	}
+}
+
+// --- 5. HIT (Mai vreau o carte) ---
+void __fastcall TMainGameForm::imgBtnHitClick(TObject *Sender)
+{
+	if (IdTCPClient1->Connected()) {
+		IdTCPClient1->IOHandler->WriteLn("HIT");
+	}
+}
+
+// --- 6. STAND (Ma opresc) ---
+void __fastcall TMainGameForm::imgBtnStandClick(TObject *Sender)
+{
+	if (IdTCPClient1->Connected()) {
+		IdTCPClient1->IOHandler->WriteLn("STAND");
+	}
+}
+
+// --- 7. TIMER RETEA (Primire mesaje) ---
+void __fastcall TMainGameForm::tmrNetworkTimer(TObject *Sender)
+{
+	if (!IdTCPClient1->Connected()) return;
+	if (IdTCPClient1->IOHandler->InputBufferIsEmpty()) return;
+
+	String msg = IdTCPClient1->IOHandler->ReadLn();
+
+	// CAZUL A: Cartea mea (JOS)
+	if (msg.Pos("YOU:") == 1) {
+		String cardName = msg.SubString(5, msg.Length());
+		PunePozaPeMasa(cardName, true);
+
+		playerScore += GetCardValue(cardName);
+		if(lblScorePlayer) lblScorePlayer->Caption = IntToStr(playerScore);
+
+		if (playerScore > 21) ShowMessage("BUST! Ai pierdut.");
+	}
+	// CAZUL B: Cartea adversarului (SUS)
+	else if (msg.Pos("OPP:") == 1) {
+		String cardName = msg.SubString(5, msg.Length());
+		PunePozaPeMasa(cardName, false);
+	}
+}
+
+// --- 8. HELPER: PUNE POZA ---
+void __fastcall TMainGameForm::PunePozaPeMasa(String numeCarte, bool eAMea)
+{
+	String calePoza = BasePath + numeCarte + ".png";
+	TImage *imgTinta = nullptr;
+
+	if (eAMea) {
+		if (myCardIndex == 1) imgTinta = imgP1;
+		else if (myCardIndex == 2) imgTinta = imgP2;
+		else if (myCardIndex == 3) imgTinta = imgP3;
+		else if (myCardIndex == 4) imgTinta = imgP4;
+		else if (myCardIndex == 5) imgTinta = imgP5;
+		myCardIndex++;
+	} else {
+		if (oppCardIndex == 1) imgTinta = imgD1;
+		else if (oppCardIndex == 2) imgTinta = imgD2;
+		else if (oppCardIndex == 3) imgTinta = imgD3;
+		else if (oppCardIndex == 4) imgTinta = imgD4;
+		else if (oppCardIndex == 5) imgTinta = imgD5;
+		oppCardIndex++;
+	}
+
+	if (imgTinta != nullptr) {
+		imgTinta->Visible = true;
+		try {
+			imgTinta->Picture->LoadFromFile(calePoza);
+		} catch (...) {}
+	}
+}
+
+// --- 9. HELPER: MATEMATICA ---
+int __fastcall TMainGameForm::GetCardValue(String cardName)
+{
+	if (cardName.Pos("ace") == 1) return 11;
+	if (cardName.Pos("king") == 1 || cardName.Pos("queen") == 1 ||
+		cardName.Pos("jack") == 1 || cardName.Pos("10") == 1) return 10;
+	return cardName.SubString(1, 1).ToInt();
+}
